@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-512.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <title>Multi-Stream Gift &amp; Hype Simulator</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #131b2e;
+      --panel2: #1a243d;
+      --border: #283554;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #fbbf24;
+      --blue: #3b82f6;
+      --red: #ef4444;
+      --green: #10b981;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 6px) 8px env(safe-area-inset-bottom, 8px);
+      gap: 6px;
+      position: relative;
+    }
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      gap: 6px;
+    }
+    .rank-wrap { flex: 1; min-width: 0; }
+    .rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .badge-pill {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #000;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 11px;
+      transition: transform 0.2s;
+    }
+    .badge-pop { transform: scale(1.22); }
+    .xp-bar {
+      width: 100%;
+      height: 6px;
+      background: #090d16;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #fbbf24);
+      transition: width 0.25s ease;
+    }
+    .btn-sm {
+      background: var(--panel2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-sm:active { transform: scale(0.95); }
+    .btn-danger { border-color: #7f1d1d; color: #fca5a5; }
+    .btn-active { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+
+    /* Mode Switcher Tabs */
+    .mode-tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+    .mode-tabs::-webkit-scrollbar { display: none; }
+    .mode-tab {
+      flex: 1;
+      min-width: fit-content;
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      color: #fff;
+      border-color: var(--accent);
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.2);
+    }
+
+    /* Arena Stage */
+    .stage {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+    .global-banner {
+      background: linear-gradient(90deg, #7c2d12, #b45309, #7c2d12);
+      border: 1px solid #fbbf24;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      color: #fef3c7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .battle-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .timer-pill {
+      background: #090d16;
+      border: 1px solid var(--border);
+      padding: 2px 10px;
+      border-radius: 999px;
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+    .tug-bar {
+      width: 100%;
+      height: 14px;
+      background: var(--red);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .tug-blue {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      transition: width 0.25s ease;
+    }
+    .tug-scores {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 8px;
+      font-size: 10px;
+      font-weight: 900;
+      text-shadow: 0 1px 2px #000;
+    }
+    .creators-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .creator-card {
+      background: var(--panel2);
+      border: 2px solid transparent;
+      border-radius: 10px;
+      padding: 7px;
+      cursor: pointer;
+      position: relative;
+    }
+    .creator-card.selected-blue { border-color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+    .creator-card.selected-red { border-color: #f87171; background: rgba(248, 113, 113, 0.12); }
+    .creator-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .streak-tag {
+      font-size: 10px;
+      background: rgba(251, 191, 36, 0.18);
+      color: #fbbf24;
+      padding: 1px 5px;
+      border-radius: 6px;
+    }
+    .payout-txt {
+      font-size: 11px;
+      color: #34d399;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .mvp-txt {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Single-Host Mode Banner (YouTube / Twitch / Facebook) */
+    .solo-stage {
+      display: none;
+      background: var(--panel2);
+      border-radius: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+    }
+    .solo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .hype-meter {
+      width: 100%;
+      height: 10px;
+      background: #090d16;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0 4px;
+    }
+    .hype-fill {
+      height: 100%;
+      width: 15%;
+      background: linear-gradient(90deg, #a855f7, #ec4899, #fbbf24);
+      transition: width 0.25s ease;
+    }
+    .pinned-super {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-top: 4px;
+    }
+    .pinned-chip {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    /* Live Chat */
+    .chat-box {
+      flex: 1;
+      min-height: 0;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      position: relative;
+    }
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      overflow-y: auto;
+      scrollbar-width: none;
+      font-size: 11.5px;
+    }
+    .chat-list::-webkit-scrollbar { display: none; }
+    .chat-msg { line-height: 1.3; word-break: break-word; }
+    .lvl-tag {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-size: 9.5px;
+      font-weight: 800;
+      margin-right: 4px;
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .lvl-high { background: linear-gradient(90deg, #f59e0b, #ef4444); color: #fff; }
+    .lvl-mid { background: #2563eb; color: #fff; }
+
+    /* Controls Bar */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .combo-group { display: flex; gap: 3px; }
+    .combo-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 4px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .combo-btn.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* Swipeable Gift Deck */
+    .deck-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+    }
+    .deck-slider {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      gap: 8px;
+    }
+    .deck-slider::-webkit-scrollbar { display: none; }
+    .deck-slide {
+      flex: 0 0 100%;
+      scroll-snap-align: start;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .gift-card {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 3px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.1s;
+    }
+    .gift-card:active { transform: scale(0.92); border-color: var(--accent); }
+    .gift-emoji { font-size: 20px; line-height: 1.1; }
+    .gift-name {
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .gift-cost { font-size: 9.5px; color: var(--accent); font-weight: 800; }
+    .deck-dots {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #334155;
+    }
+    .dot.active { background: var(--accent); width: 14px; }
+
+    /* Showcase Overlay Animation */
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 30;
+    }
+    .showcase-card {
+      position: absolute;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.6);
+      background: radial-gradient(circle, rgba(251,191,36,0.32), rgba(15,23,42,0.94));
+      border: 2px solid #fbbf24;
+      border-radius: 18px;
+      padding: 12px 20px;
+      text-align: center;
+      box-shadow: 0 0 35px rgba(251, 191, 36, 0.55);
+      animation: popShow 1.35s ease forwards;
+    }
+    .showcase-emoji { font-size: 46px; display: block; }
+    .showcase-title { font-size: 13px; font-weight: 900; color: #fef08a; margin-top: 2px; }
+    .showcase-sub { font-size: 11px; font-weight: 700; color: #fff; }
+    @keyframes popShow {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+      80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -62%) scale(0.95); }
+    }
+    .float-gift {
+      position: absolute;
+      font-size: 24px;
+      animation: floatUp 1.1s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      100% { opacity: 0; transform: translateY(-130px) scale(1.3); }
+    }
+    .shake { animation: screenShake 0.28s ease; }
+    @keyframes screenShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <!-- Top Rank & Controls -->
+    <div class="topbar">
+      <div class="rank-wrap">
+        <div class="rank-row">
+          <span><span class="badge-pill" id="lvlBadge">LVL 1</span> <span id="rankTitle">New Supporter</span></span>
+          <span id="xpText" style="color:#94a3b8;">0 / 500</span>
+        </div>
+        <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+      </div>
+      <button class="btn-sm btn-active" id="botsBtn">Live Crowd: ON</button>
+      <button class="btn-sm btn-danger" id="resetBtn">Reset</button>
+    </div>
+
+    <!-- 5 Streaming Platform Modes -->
+    <div class="mode-tabs" id="modeTabs">
+      <div class="mode-tab active" data-mode="pk">⚔️ PK Arena</div>
+      <div class="mode-tab" data-mode="tube">▶️ SuperChat</div>
+      <div class="mode-tab" data-mode="hype">💜 HypeTrain</div>
+      <div class="mode-tab" data-mode="stars">⭐ StarStream</div>
+      <div class="mode-tab" data-mode="meet">💎 MeetBattle</div>
+    </div>
+
+    <!-- Stage Area -->
+    <div class="stage">
+      <div class="global-banner" id="globalBanner">🔥 Welcome! Tap any gift below to rank up from Level 1 to Level 50</div>
+
+      <!-- Dual Battle View (PK Arena & MeetBattle) -->
+      <div id="battleView">
+        <div class="battle-hud">
+          <span style="color:#38bdf8;" id="blueLabel">BLUE HOST</span>
+          <span class="timer-pill" id="timerDisplay">05:00</span>
+          <span style="color:#f87171;" id="redLabel">RED HOST</span>
+        </div>
+        <div class="tug-bar" style="margin:5px 0;">
+          <div class="tug-blue" id="tugBlue"></div>
+          <div class="tug-scores">
+            <span id="blueScore">0</span>
+            <span id="gloveTag" style="color:#fef08a;"></span>
+            <span id="redScore">0</span>
+          </div>
+        </div>
+        <div class="creators-row">
+          <div class="creator-card selected-blue" id="cardBlue">
+            <div class="creator-top">
+              <span id="blueName">AlexLive</span>
+              <span class="streak-tag" id="blueStreak">🔥 14 Win</span>
+            </div>
+            <div class="payout-txt" id="bluePay">Payout: $0.00</div>
+            <div class="mvp-txt" id="blueMvp">Top: None yet</div>
+          </div>
+          <div class="creator-card" id="cardRed">
+            <div class="creator-top">
+              <span id="redName">MayaVibes</span>
+              <span class="streak-tag" id="redStreak">🔥 42 Win</span>
+            </div>
+            <div class="payout-txt" id="redPay">Payout: $0.00</div>
+            <div class="mvp-txt" id="redMvp">Top: None yet</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Single Creator View (SuperChat / HypeTrain / StarStream) -->
+      <div class="solo-stage" id="soloView">
+        <div class="solo-top">
+          <span id="soloHostName">🎙️ JordanStream LIVE</span>
+          <span style="color:#34d399;" id="soloPayout">Creator Earned: $0.00</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:10.5px; color:#cbd5e1; margin-top:3px;">
+          <span id="hypeLabel">⚡ Hype Level 1 (0%)</span>
+          <span id="soloViewers">👁️ 1,240 watching</span>
+        </div>
+        <div class="hype-meter"><div class="hype-fill" id="hypeFill"></div></div>
+        <div class="pinned-super" id="pinnedBar"></div>
+      </div>
+    </div>
+
+    <!-- Live Chat Feed -->
+    <div class="chat-box">
+      <div class="chat-list" id="chatList"></div>
+    </div>
+
+    <!-- Action Controls & Multipliers -->
+    <div class="controls-row">
+      <div class="combo-group" id="comboGroup">
+        <button class="combo-btn active" data-mult="1">x1</button>
+        <button class="combo-btn" data-mult="5">x5</button>
+        <button class="combo-btn" data-mult="10">x10</button>
+        <button class="combo-btn" data-mult="50">x50</button>
+      </div>
+      <div style="display:flex; gap:4px;">
+        <button class="btn-sm" id="gloveBtn">⚡ x3 Glove</button>
+        <button class="btn-sm" id="snipeBtn">⏱️ 0:10</button>
+        <button class="btn-sm" id="newMatchBtn">🔄 New</button>
+      </div>
+    </div>
+
+    <!-- Swipeable Gift Deck -->
+    <div class="deck-wrap">
+      <div class="deck-slider" id="deckSlider"></div>
+      <div class="deck-dots" id="deckDots"></div>
+    </div>
+
+    <!-- Visual Effects Overlay -->
+    <div class="fx-layer" id="fxLayer"></div>
+  </div>
+
+  <script>
+    // Level Thresholds (1 to 50 up to 97.5M coins)
+    const LEVEL_THRESHOLDS = [0];
+    for (let l = 2; l <= 50; l++) {
+      const ratio = (l - 1) / 49;
+      LEVEL_THRESHOLDS.push(Math.round(97500000 * Math.pow(ratio, 3.35)));
+    }
+
+    const MODES = {
+      pk: {
+        type: 'battle',
+        unit: 'Coins',
+        blueName: 'AlexLive',
+        redName: 'MayaVibes',
+        blueStreak: 14,
+        redStreak: 42,
+        rate: 0.005,
+        gifts: [
+          { emoji: '🌹', name: 'Rose', cost: 1 },
+          { emoji: '🍩', name: 'Doughnut', cost: 30 },
+          { emoji: '🫶', name: 'Heart Me', cost: 99 },
+          { emoji: '💸', name: 'Money Gun', cost: 500 },
+          { emoji: '🌌', name: 'Galaxy', cost: 1000 },
+          { emoji: '🐋', name: 'Mega Whale', cost: 2150 },
+          { emoji: '🏎️', name: 'Hypercar', cost: 7000 },
+          { emoji: '🦅', name: 'Sky Falcon', cost: 10999 },
+          { emoji: '🪐', name: 'Star Planet', cost: 15000 },
+          { emoji: '🏰', name: 'Grand Castle', cost: 20000 },
+          { emoji: '🦁', name: 'Golden Lion', cost: 29999 },
+          { emoji: '🚀', name: 'Omni Universe', cost: 44999 }
+        ]
+      },
+      tube: {
+        type: 'solo',
+        host: '▶️ JordanTube LIVE',
+        unit: 'Pts',
+        rate: 0.007,
+        gifts: [
+          { emoji: '💙', name: '$2 SuperChat', cost: 200, color: '#2563eb' },
+          { emoji: '💚', name: '$5 SuperChat', cost: 500, color: '#059669' },
+          { emoji: '💛', name: '$10 SuperChat', cost: 1000, color: '#d97706' },
+          { emoji: '🧡', name: '$20 SuperChat', cost: 2000, color: '#ea580c' },
+          { emoji: '🎁', name: '5 Memberships', cost: 2500, color: '#10b981' },
+          { emoji: '💖', name: '$50 SuperChat', cost: 5000, color: '#db2777' },
+          { emoji: '❤️', name: '$100 SuperChat', cost: 10000, color: '#dc2626' },
+          { emoji: '👑', name: '$500 MegaChat', cost: 50000, color: '#9333ea' }
+        ]
+      },
+      hype: {
+        type: 'solo',
+        host: '💜 KaiHype LIVE',
+        unit: 'Bits',
+        rate: 0.01,
+        gifts: [
+          { emoji: '💎', name: '100 Bits', cost: 100, color: '#6366f1' },
+          { emoji: '🎟️', name: '1 Gift Sub', cost: 500, color: '#8b5cf6' },
+          { emoji: '🔥', name: '1,000 Bits', cost: 1000, color: '#a855f7' },
+          { emoji: '🎊', name: '5 Gift Subs', cost: 2500, color: '#7c3aed' },
+          { emoji: '⚡', name: '5,000 Bits', cost: 5000, color: '#c026d3' },
+          { emoji: '🎁', name: '20 Gift Subs', cost: 10000, color: '#9333ea' },
+          { emoji: '🏆', name: '50 Gift Subs', cost: 25000, color: '#db2777' },
+          { emoji: '🚂', name: '100 Sub Bomb', cost: 50000, color: '#f59e0b' }
+        ]
+      },
+      stars: {
+        type: 'solo',
+        host: '⭐ SamSocial LIVE',
+        unit: 'Stars',
+        rate: 0.01,
+        gifts: [
+          { emoji: '⭐', name: '50 Stars', cost: 50, color: '#2563eb' },
+          { emoji: '🌟', name: '200 Stars', cost: 200, color: '#0284c7' },
+          { emoji: '✨', name: '500 Stars', cost: 500, color: '#0d9488' },
+          { emoji: '💫', name: '1,500 Stars', cost: 1500, color: '#d97706' },
+          { emoji: '🎉', name: '5,000 Stars', cost: 5000, color: '#ea580c' },
+          { emoji: '🎆', name: '10,000 Stars', cost: 10000, color: '#dc2626' },
+          { emoji: '🌠', name: '25,000 Stars', cost: 25000, color: '#9333ea' },
+          { emoji: '🌌', name: '50,000 Stars', cost: 50000, color: '#f59e0b' }
+        ]
+      },
+      meet: {
+        type: 'battle',
+        unit: 'Diamonds',
+        blueName: 'ChrisMeet',
+        redName: 'BellaLive',
+        blueStreak: 7,
+        redStreak: 19,
+        rate: 0.005,
+        gifts: [
+          { emoji: '🧸', name: 'Teddy Bear', cost: 25 },
+          { emoji: '🥂', name: 'Champagne', cost: 150 },
+          { emoji: '💍', name: 'Diamond Ring', cost: 750 },
+          { emoji: '🚤', name: 'Speedboat', cost: 2500 },
+          { emoji: '🚁', name: 'Chopper', cost: 6000 },
+          { emoji: '🛥️', name: 'Super Yacht', cost: 15000 },
+          { emoji: '🏰', name: 'Royal Palace', cost: 30000 },
+          { emoji: '👑', name: 'Crown Empire', cost: 50000 }
+        ]
+      }
+    };
+
+    const BOT_NAMES = [
+      'Sarah_99', 'MikeDrops', 'NightOwl', 'TexasRider', 'jay_vibes',
+      'KikiStreams', 'CryptoKing', 'ghost_watcher', 'MiaBella', 'ChrisP',
+      'SilentWhale', 'UrbanExplorer', 'SunnyDays', 'VibeCheck', 'Lucky777'
+    ];
+
+    let state = {
+      mode: 'pk',
+      totalSpent: 0,
+      level: 1,
+      target: 'blue',
+      mult: 1,
+      gloveActive: false,
+      gloveTimer: 0,
+      timeLeft: 300,
+      blueScore: 0,
+      redScore: 0,
+      blueCoins: 0,
+      redCoins: 0,
+      blueStreak: 14,
+      redStreak: 42,
+      blueMvp: { name: 'None yet', pts: 0 },
+      redMvp: { name: 'None yet', pts: 0 },
+      soloCoins: 0,
+      hypeXp: 0,
+      hypeLevel: 1,
+      viewers: 1240,
+      botsOn: true
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function fmt(n) {
+      if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+      if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+      return n.toLocaleString();
+    }
+
+    function calcLevel(spent) {
+      let lvl = 1;
+      for (let i = 1; i < LEVEL_THRESHOLDS.length; i++) {
+        if (spent >= LEVEL_THRESHOLDS[i]) lvl = i + 1;
+        else break;
+      }
+      return Math.min(50, lvl);
+    }
+
+    function addChat(sender, lvl, text, highlight = false) {
+      const list = el('chatList');
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      const lvlClass = lvl >= 40 ? 'lvl-tag lvl-high' : (lvl >= 15 ? 'lvl-tag lvl-mid' : 'lvl-tag');
+      div.innerHTML = `<span class="${lvlClass}">Lv.${lvl}</span><strong style="color:${highlight ? '#fbbf24' : '#cbd5e1'}">${sender}:</strong> <span style="color:${highlight ? '#fef08a' : '#e2e8f0'}">${text}</span>`;
+      list.appendChild(div);
+      while (list.children.length > 45) list.removeChild(list.firstChild);
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function triggerFX(gift, count, totalCost, receiverName) {
+      const fx = el('fxLayer');
+      // Floating emojis
+      const bursts = Math.min(count, 8);
+      for (let i = 0; i < bursts; i++) {
+        const span = document.createElement('span');
+        span.className = 'float-gift';
+        span.textContent = gift.emoji;
+        span.style.left = (20 + Math.random() * 60) + '%';
+        span.style.bottom = (22 + Math.random() * 15) + '%';
+        span.style.animationDelay = (i * 0.06) + 's';
+        fx.appendChild(span);
+        setTimeout(() => span.remove(), 1200);
+      }
+
+      // Big showcase banner for 1,000+ cost drops
+      if (totalCost >= 1000) {
+        const card = document.createElement('div');
+        card.className = 'showcase-card';
+        card.innerHTML = `
+          <span class="showcase-emoji">${gift.emoji}</span>
+          <div class="showcase-title">You sent ${gift.name} ×${count}</div>
+          <div class="showcase-sub">to ${receiverName} (+${fmt(totalCost)})</div>
+        `;
+        fx.appendChild(card);
+        setTimeout(() => card.remove(), 1400);
+
+        if (totalCost >= 10000) {
+          const root = el('appRoot');
+          root.classList.remove('shake');
+          void root.offsetWidth;
+          root.classList.add('shake');
+        }
+      }
+    }
+
+    function sendGift(gift, senderName = 'You', senderLvl = null, overrideTarget = null) {
+      const m = MODES[state.mode];
+      const count = senderName === 'You' ? state.mult : 1;
+      const totalCost = gift.cost * count;
+      const isUser = senderName === 'You';
+
+      if (isUser) {
+        const prevLvl = state.level;
+        state.totalSpent += totalCost;
+        state.level = calcLevel(state.totalSpent);
+        if (state.level > prevLvl) {
+          const badge = el('lvlBadge');
+          badge.classList.add('badge-pop');
+          setTimeout(() => badge.classList.remove('badge-pop'), 300);
+          addChat('SYSTEM', state.level, `🎉 RANK UP! You reached Supporter Level ${state.level}!`, true);
+        }
+      }
+
+      const activeLvl = isUser ? state.level : senderLvl;
+      const targetSide = overrideTarget || state.target;
+
+      if (m.type === 'battle') {
+        const multPts = state.gloveActive ? 3 : 1;
+        const pts = totalCost * multPts;
+        const hostName = targetSide === 'blue' ? m.blueName : m.redName;
+
+        if (targetSide === 'blue') {
+          state.blueScore += pts;
+          state.blueCoins += totalCost;
+          if (pts > state.blueMvp.pts) state.blueMvp = { name: senderName, pts };
+        } else {
+          state.redScore += pts;
+          state.redCoins += totalCost;
+          if (pts > state.redMvp.pts) state.redMvp = { name: senderName, pts };
+        }
+
+        if (isUser || totalCost >= 500) {
+          addChat(senderName, activeLvl, `sent ${gift.emoji} ${gift.name} ×${count} to ${hostName}!`, isUser);
+        }
+        if (totalCost >= 5000) {
+          el('globalBanner').textContent = `🚨 ${senderName} (Lv.${activeLvl}) dropped ${gift.emoji} ${gift.name} ×${count} for ${hostName}!`;
+        }
+        if (isUser) triggerFX(gift, count, totalCost, hostName);
+      } else {
+        state.soloCoins += totalCost;
+        state.hypeXp += totalCost;
+        state.viewers += Math.max(1, Math.floor(totalCost / 45));
+        while (state.hypeXp >= state.hypeLevel * 5000) {
+          state.hypeXp -= state.hypeLevel * 5000;
+          state.hypeLevel++;
+        }
+
+        if (isUser || totalCost >= 500) {
+          addChat(senderName, activeLvl, `dropped ${gift.emoji} ${gift.name} ×${count} (${fmt(totalCost)} ${m.unit})!`, isUser);
+        }
+        if (totalCost >= 1000) {
+          const pin = document.createElement('span');
+          pin.className = 'pinned-chip';
+          pin.style.background = gift.color || '#d97706';
+          pin.textContent = `${gift.emoji} ${senderName}: ${gift.name} ×${count}`;
+          const bar = el('pinnedBar');
+          bar.prepend(pin);
+          while (bar.children.length > 6) bar.removeChild(bar.lastChild);
+          el('globalBanner').textContent = `🔥 ${senderName} lit up ${m.host} with ${gift.emoji} ${gift.name} ×${count}!`;
+        }
+        if (isUser) triggerFX(gift, count, totalCost, m.host);
+      }
+
+      updateUI();
+    }
+
+    function renderDeck() {
+      const m = MODES[state.mode];
+      const slider = el('deckSlider');
+      const dots = el('deckDots');
+      slider.innerHTML = '';
+      dots.innerHTML = '';
+
+      const chunkSize = 8;
+      const pages = Math.ceil(m.gifts.length / chunkSize);
+
+      for (let p = 0; p < pages; p++) {
+        const slide = document.createElement('div');
+        slide.className = 'deck-slide';
+        const slice = m.gifts.slice(p * chunkSize, (p + 1) * chunkSize);
+        slice.forEach((g) => {
+          const card = document.createElement('div');
+          card.className = 'gift-card';
+          card.innerHTML = `
+            <span class="gift-emoji">${g.emoji}</span>
+            <span class="gift-name">${g.name}</span>
+            <span class="gift-cost">${fmt(g.cost)}</span>
+          `;
+          card.addEventListener('click', () => sendGift(g, 'You'));
+          slide.appendChild(card);
+        });
+        slider.appendChild(slide);
+
+        const dot = document.createElement('div');
+        dot.className = 'dot' + (p === 0 ? ' active' : '');
+        dots.appendChild(dot);
+      }
+
+      slider.onscroll = () => {
+        const idx = Math.round(slider.scrollLeft / Math.max(1, slider.clientWidth));
+        Array.from(dots.children).forEach((d, i) => d.classList.toggle('active', i === idx));
+      };
+    }
+
+    function updateUI() {
+      const m = MODES[state.mode];
+      el('lvlBadge').textContent = `LVL ${state.level}`;
+      const titles = ['New Supporter', 'Rising Fan', 'Bronze Gifter', 'Silver VIP', 'Gold Whale', 'Legend Monarch'];
+      el('rankTitle').textContent = titles[Math.min(5, Math.floor((state.level - 1) / 9))];
+
+      if (state.level >= 50) {
+        el('xpText').textContent = `${fmt(state.totalSpent)} (MAX)`;
+        el('xpFill').style.width = '100%';
+      } else {
+        const curFloor = LEVEL_THRESHOLDS[state.level - 1];
+        const nextFloor = LEVEL_THRESHOLDS[state.level];
+        const pct = Math.min(100, Math.max(0, ((state.totalSpent - curFloor) / (nextFloor - curFloor)) * 100));
+        el('xpText').textContent = `${fmt(state.totalSpent)} / ${fmt(nextFloor)}`;
+        el('xpFill').style.width = pct.toFixed(1) + '%';
+      }
+
+      if (m.type === 'battle') {
+        el('battleView').style.display = 'block';
+        el('soloView').style.display = 'none';
+        el('blueLabel').textContent = m.blueName.toUpperCase();
+        el('redLabel').textContent = m.redName.toUpperCase();
+        el('blueName').textContent = m.blueName;
+        el('redName').textContent = m.redName;
+        el('blueStreak').textContent = `🔥 ${state.blueStreak} Win`;
+        el('redStreak').textContent = `🔥 ${state.redStreak} Win`;
+        el('blueScore').textContent = fmt(state.blueScore);
+        el('redScore').textContent = fmt(state.redScore);
+        el('bluePay').textContent = `Payout: $${(state.blueCoins * m.rate).toFixed(2)}`;
+        el('redPay').textContent = `Payout: $${(state.redCoins * m.rate).toFixed(2)}`;
+        el('blueMvp').textContent = `Top: ${state.blueMvp.name}`;
+        el('redMvp').textContent = `Top: ${state.redMvp.name}`;
+
+        const total = state.blueScore + state.redScore;
+        const bluePct = total === 0 ? 50 : Math.min(92, Math.max(8, (state.blueScore / total) * 100));
+        el('tugBlue').style.width = bluePct + '%';
+        el('gloveTag').textContent = state.gloveActive ? `⚡ x3 (${state.gloveTimer}s)` : '';
+
+        el('cardBlue').classList.toggle('selected-blue', state.target === 'blue');
+        el('cardRed').classList.toggle('selected-red', state.target === 'red');
+      } else {
+        el('battleView').style.display = 'none';
+        el('soloView').style.display = 'block';
+        el('soloHostName').textContent = m.host;
+        el('soloPayout').textContent = `Creator Earned: $${(state.soloCoins * m.rate).toFixed(2)}`;
+        const req = state.hypeLevel * 5000;
+        const pct = Math.min(100, Math.round((state.hypeXp / req) * 100));
+        el('hypeLabel').textContent = `⚡ Hype Level ${state.hypeLevel} (${pct}%)`;
+        el('hypeFill').style.width = pct + '%';
+        el('soloViewers').textContent = `👁️ ${fmt(state.viewers)} watching`;
+      }
+
+      const mins = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
+      const secs = String(state.timeLeft % 60).padStart(2, '0');
+      el('timerDisplay').textContent = `${mins}:${secs}`;
+    }
+
+    function resetMatch(fullWipe = false) {
+      const m = MODES[state.mode];
+      state.timeLeft = 300;
+      state.blueScore = 0;
+      state.redScore = 0;
+      state.blueCoins = 0;
+      state.redCoins = 0;
+      state.blueMvp = { name: 'None yet', pts: 0 };
+      state.redMvp = { name: 'None yet', pts: 0 };
+      state.soloCoins = 0;
+      state.hypeXp = 0;
+      state.hypeLevel = 1;
+      state.viewers = 1240;
+      state.gloveActive = false;
+      state.gloveTimer = 0;
+      el('pinnedBar').innerHTML = '';
+
+      if (fullWipe) {
+        state.totalSpent = 0;
+        state.level = 1;
+        state.blueStreak = m.blueStreak || 14;
+        state.redStreak = m.redStreak || 42;
+        el('chatList').innerHTML = '';
+        addChat('SYSTEM', 50, 'Simulator reset to Level 1! Tap any creator or gift to begin.', true);
+      }
+      updateUI();
+    }
+
+    // Event Listeners
+    el('cardBlue').addEventListener('click', () => { state.target = 'blue'; updateUI(); });
+    el('cardRed').addEventListener('click', () => { state.target = 'red'; updateUI(); });
+
+    el('comboGroup').addEventListener('click', (e) => {
+      if (!e.target.dataset.mult) return;
+      state.mult = Number(e.target.dataset.mult);
+      document.querySelectorAll('.combo-btn').forEach(b => b.classList.toggle('active', b === e.target));
+    });
+
+    el('modeTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('.mode-tab');
+      if (!tab) return;
+      state.mode = tab.dataset.mode;
+      document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t === tab));
+      const m = MODES[state.mode];
+      if (m.type === 'battle') {
+        state.blueStreak = m.blueStreak;
+        state.redStreak = m.redStreak;
+      }
+      renderDeck();
+      resetMatch(false);
+      addChat('SYSTEM', state.level, `Switched to ${tab.textContent.trim()} mode!`, true);
+    });
+
+    el('gloveBtn').addEventListener('click', () => {
+      state.gloveActive = true;
+      state.gloveTimer = 20;
+      addChat('SYSTEM', state.level, '⚡ x3 Multiplier Glove activated for 20 seconds!', true);
+      updateUI();
+    });
+
+    el('snipeBtn').addEventListener('click', () => {
+      state.timeLeft = 10;
+      addChat('SYSTEM', state.level, '⏱️ Final 10-second snipe countdown started!', true);
+      updateUI();
+    });
+
+    el('newMatchBtn').addEventListener('click', () => {
+      resetMatch(false);
+      addChat('SYSTEM', state.level, '🔄 Started a fresh round!', true);
+    });
+
+    el('resetBtn').addEventListener('click', () => resetMatch(true));
+
+    el('botsBtn').addEventListener('click', () => {
+      state.botsOn = !state.botsOn;
+      el('botsBtn').textContent = state.botsOn ? 'Live Crowd: ON' : 'Live Crowd: OFF';
+      el('botsBtn').classList.toggle('btn-active', state.botsOn);
+    });
+
+    // Main 1-second Loop (Timer + Realistic Crowd Gifters)
+    setInterval(() => {
+      const m = MODES[state.mode];
+      if (state.gloveActive) {
+        state.gloveTimer--;
+        if (state.gloveTimer <= 0) state.gloveActive = false;
+      }
+
+      if (m.type === 'battle' && state.timeLeft > 0) {
+        state.timeLeft--;
+        if (state.timeLeft === 0) {
+          if (state.blueScore > state.redScore) {
+            state.blueStreak++;
+            state.redStreak = 0;
+            addChat('SYSTEM', 50, `🏆 ${m.blueName} WINS! Streak is now ${state.blueStreak}!`, true);
+          } else if (state.redScore > state.blueScore) {
+            state.redStreak++;
+            state.blueStreak = 0;
+            addChat('SYSTEM', 50, `🏆 ${m.redName} WINS! Streak is now ${state.redStreak}!`, true);
+          } else {
+            addChat('SYSTEM', 50, '🤝 DRAW MATCH! Both streaks survive!', true);
+          }
+        }
+      }
+
+      // Simulated realistic crowd distribution (mostly small gifts, rare big snipes)
+      if (state.botsOn && Math.random() < 0.72) {
+        const bot = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+        const roll = Math.random();
+        let giftIdx = 0;
+        let botLvl = 1 + Math.floor(Math.random() * 14);
+
+        if (roll > 0.96 && (state.timeLeft <= 30 || m.type === 'solo')) {
+          giftIdx = m.gifts.length - 1;
+          botLvl = 42 + Math.floor(Math.random() * 9);
+        } else if (roll > 0.88) {
+          giftIdx = Math.min(m.gifts.length - 2, Math.floor(m.gifts.length * 0.65));
+          botLvl = 25 + Math.floor(Math.random() * 15);
+        } else if (roll > 0.65) {
+          giftIdx = Math.min(m.gifts.length - 1, 2);
+          botLvl = 10 + Math.floor(Math.random() * 15);
+        } else {
+          giftIdx = Math.random() < 0.7 ? 0 : 1;
+        }
+
+        const side = Math.random() < 0.5 ? 'blue' : 'red';
+        sendGift(m.gifts[giftIdx], bot, botLvl, side);
+      }
+
+      updateUI();
+    }, 1000);
+
+    // Register Service Worker for Offline App Mode
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Boot
+    renderDeck();
+    resetMatch(true);
+  </script>
+</body>
+</html>
